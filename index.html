@@ -1483,6 +1483,7 @@ document.querySelectorAll('#modeSw button').forEach(b=>b.onclick=()=>setMode(b.d
   DB = state.mode==='e'?DBE:DBU; YROWS=yearRows(YEAR);
   const h=(location.hash||'').slice(1);
   const i=MKEY.indexOf(h); if(i>=0 && get(YEAR,i)) state.view=i;
+  else if(h!=='anual'){ const now=new Date(), cm=now.getMonth(), lm=loadedM(YEAR); if(now.getFullYear()===YEAR && get(YEAR,cm)) state.view=cm; else if(lm.length) state.view=lm[lm.length-1]; }
   renderAll();
   document.getElementById('nojs').hidden=true;
 
