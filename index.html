@@ -631,11 +631,14 @@ function mkRow(doc,prod,cols){return {doc,prod,cols,tot:cols.reduce((a,b)=>a+b,0
 // Precio por caja (€). Sin precio: no suma en facturación
 const PRICES=[[/ARTILASTIX COLAGENO/,43],[/ARTILASTIX/,26],[/ARTIPOTECT FORTE/,50],[/ARTIPOTECT/,41],[/DEKACE/,30],[/R-COVER/,43],[/TRIMAX/,42],
   [/BRAICON|BRYCON/,45],[/PROFACTOR/,50],[/R-START/,45],[/VITAMINA D/,30],[/CINGAL/,350],[/MONOVISC|MONOBIS/,350],[/ORTHOVISC-T|ORTO T/,108],[/^(ORTHOVISC|ORTOBIS)$/,108]];
-const priceOf = p => { const t=p.toUpperCase().trim(); const m=PRICES.find(([re])=>re.test(t)); return m?m[1]:null; };
+// Precios desde 2027 (subida de tarifa). 2025 y 2026 siguen con la tabla anterior
+const PRICES27=[[/ARTILASTIX COLAGENO/,46],[/ARTILASTIX/,27],[/ARTIPOTECT FORTE/,53],[/ARTIPOTECT/,44],[/DEKACE|DKC/,35],[/R-COVER/,46],[/TRIMAX/,42],
+  [/BRAICON|BRYCON/,48],[/PROFACTOR/,60],[/R-START/,55],[/VITAMINA D.*\b1000\b/,23],[/VITAMINA D/,30],[/CINGAL/,350],[/MONOVISC|MONOBIS/,350],[/ORTHOVISC-T|ORTO T/,108],[/^(ORTHOVISC|ORTOBIS)$/,108]];
+const priceOf = (p,y) => { const t=p.toUpperCase().trim(); const m=((y||0)>=2027?PRICES27:PRICES).find(([re])=>re.test(t)); return m?m[1]:null; };
 const DBU = {}, DBE = {};
 KEYS.forEach(k=>{const y=+k.slice(0,4), m=+k.slice(5,7)-1;
   (DBU[y]=DBU[y]||{})[m]=MONTHS[k].map(r=>mkRow(r[0],r[1],r.slice(3)));
-  (DBE[y]=DBE[y]||{})[m]=MONTHS[k].map(r=>{const pr=priceOf(r[1])||0; return mkRow(r[0],r[1],r.slice(3).map(x=>x*pr));});});
+  (DBE[y]=DBE[y]||{})[m]=MONTHS[k].map(r=>{const pr=priceOf(r[1],y)||0; return mkRow(r[0],r[1],r.slice(3).map(x=>x*pr));});});
 let DB = DBU;
 const NOPRICE = [...new Set(KEYS.flatMap(k=>MONTHS[k].map(r=>r[1])))].filter(p=>priceOf(p)==null);
 const YEARS = Object.keys(DBU).map(Number).sort((a,b)=>a-b);
@@ -940,7 +943,7 @@ function renderProdBars(){
     row.tabIndex=0; row.dataset.p=p; row.setAttribute('role','button'); row.setAttribute('aria-pressed',String(state.prod===p));
     row.onclick=()=>{state.prod = state.prod===p?null:p; state.open=null; renderAll();};
     keyAct(row, row.onclick, '#prodBars .hb[data-p]', 'data-p');
-    bindTip(row.querySelector('.track'),()=>`<b>${p}</b><br>${fmtV(t[p])}${U()} · ${pct(t[p],all)}<br>${nDocs} médicos lo recetan${priceOf(p)!=null?'<br>Precio: '+priceOf(p)+' € por caja':''}`+
+    bindTip(row.querySelector('.track'),()=>`<b>${p}</b><br>${fmtV(t[p])}${U()} · ${pct(t[p],all)}<br>${nDocs} médicos lo recetan${priceOf(p,YEAR)!=null?'<br>Precio: '+priceOf(p,YEAR)+' € por caja'+(YEAR>=2027&&priceOf(p,2026)!==priceOf(p,YEAR)?' (en 2026: '+priceOf(p,2026)+' €)':''):''}`+
       ss.filter(s=>!s.none).map(s=>`<br>${s.long}: ${fmtV(f(s.b))}${U()}`).join(''));
     el.appendChild(row);
   });
